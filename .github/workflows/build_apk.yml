@@ -1,0 +1,45 @@
+name: Build OfflineScreenTranslator APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Python & Prepare Bundled Models (EN/JA/ZH/KO -> TH)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Export & Quantize Offline Models
+        run: |
+          pip install --quiet optimum[onnxruntime] transformers sentencepiece torch
+          mkdir -p app/src/main/assets/models
+          python model_tools/prepare_bundled_models.py --output app/src/main/assets/models
+
+      - name: Setup Android SDK & Gradle Build
+        uses: android-actions/setup-android@v3
+
+      - name: Build OfflineScreenTranslator.apk
+        run: |
+          gradle wrapper --gradle-version 8.7
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+
+      - name: Upload OfflineScreenTranslator.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: OfflineScreenTranslator
+          path: app/build/outputs/apk/release/OfflineScreenTranslator.apk
