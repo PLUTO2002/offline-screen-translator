@@ -3,37 +3,51 @@ name: Build OfflineScreenTranslator APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      - name: Checkout Source Code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          java-version: "17"
+          distribution: "temurin"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses & Check SDK
+        run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
 
-      - name: Ensure Gradle Wrapper Exists
+      - name: Create Gradle Wrapper
         run: |
           mkdir -p gradle/wrapper
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 8.7 --distribution-type bin
-          fi
-          chmod +x ./gradlew
+          cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
+          cat << 'EOF' > gradlew
+          #!/usr/bin/env sh
+          exec java -jar gradle/wrapper/gradle-wrapper.jar "$@"
+          EOF
+          chmod +x gradlew
 
-      - name: Build OfflineScreenTranslator.apk
-        run: |
-          ./gradlew assembleRelease --stacktrace
+      - name: Build APK
+        run: ./gradlew assembleRelease --stacktrace
 
-      - name: Upload OfflineScreenTranslator.apk
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: OfflineScreenTranslator
