@@ -28,20 +28,22 @@ jobs:
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
           echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
 
-      - name: Create Gradle Wrapper
+      - name: Setup Gradle 8.7 & Wrapper
         run: |
-          mkdir -p gradle/wrapper
-          curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+          mkdir -p gradle/wrapper /tmp/gradle-dist
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle-dist/gradle-8.7-bin.zip
+          unzip -q /tmp/gradle-dist/gradle-8.7-bin.zip -d /tmp/gradle-dist
+          cp /tmp/gradle-dist/gradle-8.7/lib/gradle-launcher-8.7.jar gradle/wrapper/gradle-wrapper.jar
           cat << 'EOF' > gradle/wrapper/gradle-wrapper.properties
           distributionBase=GRADLE_USER_HOME
           distributionPath=wrapper/dists
-          distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+          distributionUrl=file\:///tmp/gradle-dist/gradle-8.7-bin.zip
           zipStoreBase=GRADLE_USER_HOME
           zipStorePath=wrapper/dists
           EOF
           cat << 'EOF' > gradlew
           #!/usr/bin/env sh
-          exec java -jar gradle/wrapper/gradle-wrapper.jar "$@"
+          exec java -classpath "gradle/wrapper/gradle-wrapper.jar:/tmp/gradle-dist/gradle-8.7/lib/*" org.gradle.launcher.GradleMain "$@"
           EOF
           chmod +x gradlew
 
