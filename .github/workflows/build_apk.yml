@@ -13,30 +13,25 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Python & Prepare Bundled Models (EN/JA/ZH/KO -> TH)
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-
-      - name: Export & Quantize Offline Models
-        run: |
-          pip install --quiet optimum[onnxruntime] transformers sentencepiece torch
-          mkdir -p app/src/main/assets/models
-          python model_tools/prepare_bundled_models.py --output app/src/main/assets/models
-
-      - name: Setup Android SDK & Gradle Build
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Ensure Gradle Wrapper Exists
+        run: |
+          mkdir -p gradle/wrapper
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
+          chmod +x ./gradlew
 
       - name: Build OfflineScreenTranslator.apk
         run: |
-          gradle wrapper --gradle-version 8.7
-          chmod +x ./gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --stacktrace
 
       - name: Upload OfflineScreenTranslator.apk
         uses: actions/upload-artifact@v4
